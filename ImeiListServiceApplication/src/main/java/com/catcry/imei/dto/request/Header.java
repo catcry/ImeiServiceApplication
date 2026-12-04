@@ -8,6 +8,15 @@ public class Header {
     private String eventType;
     private String eventSource;
     private long timeStamp;
+    private String token;
+
+    public String getToken() {
+        return token;
+    }
+
+    public void setToken(String token) {
+        this.token = token;
+    }
 
     public String getEventType() {
         return eventType;
