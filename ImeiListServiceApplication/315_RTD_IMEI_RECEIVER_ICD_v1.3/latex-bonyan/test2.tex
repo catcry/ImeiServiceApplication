@@ -1,0 +1,30 @@
+\documentclass{article}
+\usepackage[table]{xcolor}
+\usepackage[showframe=true]{geometry}
+\usepackage{changepage}
+
+\setlength{\arrayrulewidth}{1mm}
+\setlength{\tabcolsep}{18pt}
+\renewcommand{\arraystretch}{2.5}
+\newcolumntype{s}{>{\columncolor[HTML]{AAACED}} p{3cm}}
+\arrayrulecolor[HTML]{DB5800}
+\begin{document}
+\begin{adjustwidth}{-2cm}{}
+\begin{tabular}[b]{|s|p{3cm}|p{3cm}|p{3cm}|p{3cm}| }
+\hline
+\rowcolor{lightgray} \multicolumn{5}{|c|}{Country List} \\
+\hline
+Country Name or Area Name& ISO ALPHA 2 Code &ISO ALPHA 3 & ISO ALPHA 2 Code &ISO ALPHA 3 \\
+\hline
+Afghanistan & AF &AFG & AF &AFG \\
+\rowcolor{gray}
+Aland Islands & AX & ALA & AX & ALA \\
+Albania   &AL & ALB    &AL & ALB \\
+Algeria  &DZ & DZA &DZ & DZA \\
+American Samoa & AS & ASM & AS & ASM \\
+Andorra & AD & \cellcolor[HTML]{AA0044} AND  & AD & \cellcolor[HTML]{AA0044} AND    \\
+Angola & AO & AGO  & AO & AGO \\
+\hline
+\end{tabular}
+\end{adjustwidth}
+\end{document}	

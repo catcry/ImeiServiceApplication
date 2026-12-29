@@ -1,0 +1,30 @@
+\contentsline {section}{\numberline {1}Document Control Sheet}{4}{}%
+\contentsline {subsection}{\numberline {1.1}Revision History}{4}{}%
+\contentsline {subsection}{\numberline {1.2}Approval Sheet}{4}{}%
+\contentsline {section}{\numberline {2}About This Document}{5}{}%
+\contentsline {section}{\numberline {3}Interface Overview}{5}{}%
+\contentsline {section}{\numberline {4}Access Control}{6}{}%
+\contentsline {subsection}{\numberline {4.1}Login}{6}{}%
+\contentsline {subsection}{\numberline {4.2}Error: invalid credentials (login)}{7}{}%
+\contentsline {subsection}{\numberline {4.3}Sending the token}{7}{}%
+\contentsline {subsection}{\numberline {4.4}Rate limit}{7}{}%
+\contentsline {section}{\numberline {5}Request Structure}{9}{}%
+\contentsline {subsection}{\numberline {5.1}Control header fields}{9}{}%
+\contentsline {subsection}{\numberline {5.2}Request header fields}{10}{}%
+\contentsline {subsection}{\numberline {5.3}Request fields}{11}{}%
+\contentsline {subsection}{\numberline {5.4}Checksum calculation}{12}{}%
+\contentsline {section}{\numberline {6}Validation Rules}{13}{}%
+\contentsline {section}{\numberline {7}Response structure}{15}{}%
+\contentsline {subsection}{\numberline {7.1}Response fields}{15}{}%
+\contentsline {subsection}{\numberline {7.2}Status and error codes}{16}{}%
+\contentsline {subsubsection}{\numberline {7.2.1}Event received: \texttt {responseCode} is \texttt {"0"}, HTTP status 200}{16}{}%
+\contentsline {subsubsection}{\numberline {7.2.2}Event not received: \texttt {responseCode} and HTTP status are the code}{17}{}%
+\contentsline {section}{\numberline {8}Examples}{17}{}%
+\contentsline {subsection}{\numberline {8.1}Successful request}{18}{}%
+\contentsline {subsection}{\numberline {8.2}Success}{19}{}%
+\contentsline {subsection}{\numberline {8.3}Event received, checksum mismatch}{19}{}%
+\contentsline {subsection}{\numberline {8.4}Event received, invalid header}{19}{}%
+\contentsline {subsection}{\numberline {8.5}Request with DELETE}{20}{}%
+\contentsline {subsection}{\numberline {8.6}Error: invalid token}{20}{}%
+\contentsline {subsection}{\numberline {8.7}Error: rate limit exceeded}{20}{}%
+\contentsline {section}{\numberline {9}Open Items}{21}{}%

@@ -1,9 +1,7 @@
 
 \begin{itemize}
   \item \textbf{\textcolor{red}{Create a mechanism to send the events that were received but did not import (no correct IMEI list) to the campaign system, so that the missing calls are reported.}}
-  \item \textbf{\textcolor{red}{Checksum rule: the current client sends the SHA-256 of the raw \texttt{imei\_list} text (for example \texttt{["86127607337521"]}), not of the IMEIs joined with commas. Agree on one rule, or accept both.}}
   \item \textbf{\textcolor{red}{Some clients send several events in one \texttt{request}; only the first is processed. Agree whether one request may contain several events, and the response for that case.}}
-  \item \textbf{\textcolor{red}{The current client sends \texttt{eventType} \texttt{IMEI\_WHITE\_LIST\_FOR\_FIRST\_USAGE}; agree on the spelling.}}
   \item Confirm the \texttt{effectiveDate} format and whether it is validated.
   \item Implement duplicate detection (\texttt{DUPLICATE\_IGNORED}, \texttt{IDEMPOTENCY\_MISMATCH}). Until then, a resent batch is stored again.
   \item Implement \texttt{DELETE}.

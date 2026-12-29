@@ -1,0 +1,203 @@
+\documentclass{article}
+\usepackage{xinttools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{subcaption}
+\usepackage{array}
+\usepackage{lastpage}
+\usepackage{siunitx}
+\usepackage{fancyhdr}
+\usepackage[headheight=120pt]{geometry}
+\usepackage{float}
+\usepackage{multirow}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{setspace}
+\usepackage{nicematrix}
+\usepackage{titlesec}
+\usepackage{xcolor}
+
+\pagestyle{fancy}
+\newcommand\headfoot[4][]{
+	\renewcommand{\headrulewidth}{1pt}
+	\fancyhead[C]{%
+        \begin{tabular}{|m{0.16\linewidth}|m{0.54\linewidth}|m{0.21\linewidth}|}
+         	\hline
+          	\centering
+         	\includegraphics[width=\linewidth]{bonyan-logo-pic.png}
+ 			& \centering
+          	\Huge{#1} &
+         	\centering
+         	\tiny{Doc. Code: { #2}\\ \noindent\hrulefill \\
+         		 Rev:{ #3} \bigg\vert{    Page. \thepage\ of \pageref{LastPage}}}\tabularnewline
+          	\hline
+         	\end{tabular}%
+	}
+	\fancyfoot[L]{
+		\begin{tabular}{l}
+	        \large\textcolor{lightgray}{#4}
+        \end{tabular}%
+	}
+}
+\newcommand{\firstpage}[3][]{
+	\thispagestyle{empty} 
+	\begin{center}
+		\begin{figure}[H]
+			\vspace{45pt}
+			\includegraphics[width=\linewidth]{bonyan-uptitle-pic.png}
+		\end{figure}
+		\begin{flushleft}
+			\begin{figure}[b]
+				{#1},{#2}
+				\hspace{92pt}
+				\begin{subfigure}[b]{0.1\linewidth}
+					\includegraphics[width=\linewidth]{mci-logo-pic.png}
+				\end{subfigure}
+				\hspace{10pt}
+				\begin{subfigure}[b]{0.4\linewidth}
+    				\includegraphics[width=\linewidth]{bonyan-logo-pic.png}
+				\end{subfigure}
+			\end{figure}
+		\end{flushleft}
+		\Large{#3}
+	\end{center}
+}
+
+\newcommand{\doccertif}[6][]{
+	\begin{flushleft}
+		\begin{figure}[H]
+			\vspace{35pt}
+			\includegraphics[width=\linewidth]{bonyan-logo-pic.png}
+		\end{figure}
+		\vspace{55pt}
+		\begin{table}[H]
+			\begin{center}
+				\Huge
+				\begin{tabular}{ll}
+					Document Name: &{ #1} \\
+					Document Code: &{ #2} \\
+					Date Issued: &{ #3} \\
+					Version: &{ #4} \\
+					Date of Aggrement: & \\
+					Contract Between:&{{ #5}  and {#6} }\\ &
+					{ 
+						\includegraphics[width=0.15\linewidth ]{bonyan-logo-pic.png}
+						\hspace{20pt}
+						\includegraphics[width=0.05\linewidth]{mci-logo-pic.png}
+					}
+				\end{tabular}
+			\end{center}
+		\end{table}
+	\end{flushleft}
+}
+\newcommand\Revisions {}
+\newcommand\addrevision[1]{
+    \global\oodef\Revisions
+    {\expandafter\Revisions\expandafter{\romannumeral0\xintcsvtolist{#1}}}
+}
+\newcommand\Approval {}
+\newcommand\approvaladdrow[1]{
+    \global\oodef\Approval
+    {\expandafter\Approval\expandafter{\romannumeral0\xintcsvtolist{#1}}}
+}
+\newcommand\RevisionHistory{
+	
+	\begin{center}
+	\setlength{\arrayrulewidth}{1pt}
+	\begin{NiceTabular}{|c|c|c|c|c|}
+		\hline
+		\RowStyle[rowcolor=BrickRed,color=white]
+    		\textbf{Rev.} & \textbf{Date} & \textbf{Description} & \textbf{Pages which revised}&\textbf{Prepared by}\\
+		\hline
+		\xintFor* ##1 in \Revisions
+		\do{\xintListWithSep{&}{##1}\\ \hline}
+	\end{NiceTabular}
+	
+	\end{center}
+}
+\newcommand\ApprovalSheet{
+	\begin{center}
+	\setlength{\arrayrulewidth}{1pt}
+	\begin{NiceTabular}{|c|c|c|c|}
+		\hline
+		\RowStyle[rowcolor=BrickRed,color=white]
+    		\textbf{Name} & \textbf{Designation} & \textbf{Date} & \textbf{Signature}\\
+		\hline
+		\xintFor* ##1 in \Approval
+		\do{\xintListWithSep{&}{##1}\\ \hline}
+		\hline
+	\end{NiceTabular}
+	\end{center}
+}
+%Parameters: Title, Code, version, Issued day, Issued month, Issued year, version, 
+\newcommand{\makesolutiondoc}{
+	\titlespacing*{\section}{0pt}{8ex plus 1ex minus .2ex}{2.3ex plus .2ex}
+	\titlespacing*{\subsection}{20pt}{3.5ex plus 1ex minus .2ex}{1.3ex plus .2ex}
+	\pagenumbering{gobble} 
+	\headfoot[Solution Document]{001}{}{Bonyan System}
+	\firstpage[2022]{November}{Solution Document}
+	
+	\newpage
+	\doccertif[1]{2}{3}{4}{5}{6}
+	
+	\newpage 
+	\tableofcontents
+	
+	\newpage
+	\doublespacing \noindent  {Copyright} 
+	\singlespacing \noindent  {Copyright ©Bonyansystem 2022. All rights reserved. 
+		No part of this document may be reproduced, distributed, stored in a retrieval 
+		system or translated into any language, in any form or by any means, electronic, 
+		mechanical, magnetic, optical, photocopying, manual or otherwise, 
+		without the prior written permission of Bonyansystem
+		}
+	
+	\newpage
+	\section{Document Control Sheet}
+		\subsection{Revision History}
+			\addrevision{0.1, 2017-11-27, Added new stuff, J. Bloggs,5}
+			\addrevision{0.2, 2017-11-27, Added more new stuff, B. Smith,6}
+			\RevisionHistory
+		\subsection{Approval Sheet}
+			\approvaladdrow{,,,}
+			\approvaladdrow{,,,}
+			\approvaladdrow{,,,}
+			\approvaladdrow{,,,}
+			\ApprovalSheet
+	\vspace{45pt}
+	
+	\section{Purpose}
+	\vspace{45pt}
+	
+	\section{General Description}
+		\subsection{Assumptions}
+		\subsection{As Is Process}
+		\subsection{To Be Process}
+		\subsection{Event Link Solution}
+	\vspace{45pt}
+	
+	\section{External Interface Specification}
+	\vspace{45pt}
+	
+	\section{Approval Sheet}
+	\vspace{45pt}
+	
+	\section{Business Use Cases}
+	\vspace{45pt}
+	
+	\section{Dependencies}
+	\vspace{45pt}
+	
+	\section{Risks}
+	\vspace{45pt}
+	
+	\section{Test cases}
+	\vspace{45pt}
+	
+	\section{Appendices}
+}
+\begin{document}
+
+	\makesolutiondoc
+	
+\end{document}

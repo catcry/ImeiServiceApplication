@@ -1,0 +1,25 @@
+\newcommand\headfoot[4][]{
+
+	\renewcommand{\headrulewidth}{1pt}
+	\fancyhead[C]{%
+        
+       
+        \begin{tabular}{|m{0.16\linewidth}|m{0.54\linewidth}|m{0.21\linewidth}|}
+         	\hline
+          	\centering
+        \includegraphics[width=\linewidth]{latex-bonyan/images/bonyan-logo-pic.png}
+ 			& \centering
+          	\Huge{#1} &
+         	\centering
+            \tiny{Doc. Code: { #2}\\ \noindent\hrulefill \\
+         	 Rev:{ #3} \bigg\vert{    Page. \thepage\ of \pageref{LastPage}}}\tabularnewline
+          	\hline
+         	\end{tabular}%
+            
+	}
+	\fancyfoot[L]{
+		\begin{tabular}{l}
+	        \large\textcolor{lightgray}{#4}
+        \end{tabular}%
+	}
+}
