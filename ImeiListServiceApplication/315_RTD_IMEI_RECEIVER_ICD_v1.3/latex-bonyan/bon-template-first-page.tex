@@ -1,0 +1,26 @@
+\newcommand{\firstpage}[3][]{%
+  \thispagestyle{empty}%
+  
+  \begin{center}
+
+    \noindent
+    \begin{minipage}[t]{0.22\textwidth}
+      \includegraphics[width=\linewidth]{latex-bonyan/images/MCI_logo_(2025).svg.png}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.22\textwidth}
+      \includegraphics[width=\linewidth]{latex-bonyan/images/SupTel_logo.png}
+    \end{minipage}
+
+    
+    \noindent\hspace*{0.05\textwidth}\rule{0.9\textwidth}{0.4pt}
+    
+    \vspace{30pt}
+
+    {\Huge #3\par}
+
+    \vfill % pushes the footer text to the bottom nicely (better than \vspace{330pt})
+    %\vspace{300pt}
+   
+  \end{center}%
+   {\small #1, #2\par}
+}

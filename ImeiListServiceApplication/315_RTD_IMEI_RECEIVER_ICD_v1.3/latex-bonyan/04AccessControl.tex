@@ -1,0 +1,70 @@
+The client uses a short-lived access token. It logs in once, then sends the token with each request. Credentials are never sent in the request body. The login must be sent over HTTPS.
+
+\subsection{Login}
+\label{sec:login}
+Send a \texttt{POST} request to \texttt{https://10.19.129.20:12444/api/v1/auth/token} with no body. Put the credentials in these HTTP headers:
+\begin{itemize}
+  \item \texttt{username}: the client account name.
+  \item \texttt{password}: the client account password.
+\end{itemize}
+
+On success the server returns \texttt{200 OK}:
+\begin{lstlisting}[language={}]
+HTTP 200
+Cache-Control: no-store
+{
+  "accessToken": "<token>",
+  "tokenType": "Bearer",
+  "expiresIn": 3600
+}
+\end{lstlisting}
+
+\texttt{expiresIn} is the token lifetime in seconds. The client reuses the token until it expires and does not log in before each request. Tokens are kept in server memory only, so a service restart invalidates all tokens. A client that receives \texttt{TOKEN\_INVALID} logs in again.
+
+\subsection{Error: invalid credentials (login)}
+Wrong or missing credentials return \texttt{401 UNAUTHORIZED}.
+\begin{lstlisting}[language={}]
+HTTP 401
+{"result": {
+    "statusCode": 401,
+    "status": "UNAUTHORIZED",
+    "message": "Invalid or missing credentials."
+}}
+\end{lstlisting}
+
+\subsection{Sending the token}
+\label{sec:sendtoken}
+Send the token in one of two ways:
+\begin{enumerate}
+  \item HTTP header \texttt{Authorization: Bearer <token>} (preferred).
+  \item The \texttt{token} item in the request \texttt{header} object: \texttt{"header": \{"token": "<token>"\}}.
+\end{enumerate}
+If both are sent, the \texttt{Authorization} header is used. A missing, wrong, or expired token returns HTTP \texttt{401} with \texttt{TOKEN\_INVALID} (see Section~\ref{sec:ex-token}).
+
+\subsection{Rate limit}
+\label{sec:ratelimit}
+The server limits how often one client IP address can call each endpoint. The limit is checked before authentication, so a rejected request is not checked for credentials and its body is not read.
+
+\begin{tabular}{@{}p{5cm}p{9cm}@{}}
+\toprule
+\textbf{Endpoint} & \textbf{Limit per client IP address} \\
+\midrule
+\texttt{/api/v1/imei/receive} & 1 request per 10 seconds \\
+\texttt{/api/v1/auth/token} & 1 request per 5 minutes (failed logins included) \\
+\bottomrule
+\end{tabular}
+
+\vspace{10pt}
+If a request exceeds the limit, the server returns HTTP \texttt{429}. The \texttt{Retry-After} HTTP header gives the number of seconds to wait before the next request, rounded up to a whole second. For \texttt{/api/v1/imei/receive} the body is the response of Section~\ref{sec:codes} (see the example in Section~\ref{sec:ex-ratelimit}). For the login endpoint the body keeps the login format:
+\begin{lstlisting}[language={}]
+HTTP 429
+Retry-After: 300
+{"result": {
+    "statusCode": 429,
+    "status": "RATE_LIMITED",
+    "message": "Too many requests. Retry after 300 seconds.",
+    "retryAfterSeconds": 300
+}}
+\end{lstlisting}
+
+Clients that share one IP address (for example, behind a NAT gateway) share the same limit. A client must wait for the \texttt{Retry-After} time before it sends the next request.

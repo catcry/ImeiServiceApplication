@@ -1,0 +1,28 @@
+The server checks each request in the following order.
+
+\begin{enumerate}
+  \item Rate limit for the client IP address (see Section~\ref{sec:ratelimit}).
+  \item Token is present, valid, and not expired (see Section~\ref{sec:auth}).
+  \item The \texttt{request} envelope is present and can be read.
+  \item Control header and header: \texttt{conversationId} is a valid UUID or event ID; \texttt{eventType} is an accepted value; \texttt{eventSource} is not empty; \texttt{timeStamp} is present.
+  \item \texttt{operation} is \texttt{ADD} or \texttt{DELETE} (missing means \texttt{ADD}).
+  \item \texttt{operation} is not \texttt{DELETE} (not implemented yet).
+  \item \texttt{batchId} and \texttt{effectiveDate} are present.
+  \item \texttt{imei\_list} can be parsed, is not empty, and contains valid IMEIs.
+  \item The number of IMEIs is within the configured maximum batch size.
+  \item \texttt{qty} is a positive integer and equals the number of IMEIs.
+  \item \texttt{imeiListChecksum} matches the server calculation.
+\end{enumerate}
+
+Checks 1--3 and 5--11 stop processing at the first failure, and nothing is stored.
+
+A header error (check 4) does \emph{not} stop processing. Checks 5--11 still run on the payload:
+\begin{itemize}
+  \item if the payload passes them, the IMEI list is stored and the response reports \texttt{MISSING\_REQUEST};
+  \item if the payload fails one of them, nothing is stored and the response still reports \texttt{MISSING\_REQUEST}.
+\end{itemize}
+In both cases the response reports the header error only.
+
+If all checks pass, the IMEI list is stored and the response reports \texttt{SUCCESS}.
+
+The maximum batch size is set by the service operator and is not fixed in this document.

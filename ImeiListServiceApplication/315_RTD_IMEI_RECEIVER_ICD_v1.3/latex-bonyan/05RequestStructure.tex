@@ -1,0 +1,86 @@
+Every request has one envelope with a single \texttt{request} element. Only the first element of \texttt{request} is processed; any further elements are ignored. The \texttt{payload} is a list of \texttt{\{"a": name, "v": value\}} items.
+
+\begin{lstlisting}[language={}]
+{
+  "request": [
+    {
+      "controlHeader": { "conversationId": "EV-1796914105630-2YQKFBV9-L4191LRLV59WV" },
+      "header": {
+        "eventType": "IMEI_WHITELIST",
+        "eventSource": "CAMPAIGN",
+        "timeStamp": 1760000000000,
+        "msisdn": 0
+      },
+      "payload": [
+        { "a": "operation", "v": "ADD" },
+        { "a": "batchId", "v": "BATCH-1" },
+        { "a": "effectiveDate", "v": "2026-11-21T13:05:10+03:30" },
+        { "a": "qty", "v": "3" },
+        { "a": "imeiListChecksum", "v": "..." },
+        { "a": "imei_list", "v": "[\"86012345678901\",\"860123456789012\",\"8601234567890123\"]" }
+      ]
+    }
+  ]
+}
+\end{lstlisting}
+
+\subsection{Control header fields}
+\begin{longtable}{@{}p{3.6cm}p{2cm}p{1.8cm}p{7.2cm}@{}}
+\toprule
+\textbf{Name} & \textbf{Type} & \textbf{Required} & \textbf{Description} \\
+\midrule
+\endhead
+\texttt{conversationId} & string & Yes & Identifier of the event, returned in the response. Either a UUID in the canonical 36-character form (for example \texttt{3f2a1b9c-7d4e-4a10-9b2f-6c8e1d5a7b3c}), or an event ID in the form \texttt{EV-<epoch ms>-<part>-<part>} (for example \texttt{EV-1796914105630-2YQKFBV9-L4191LRLV59WV}). The epoch value has 13 digits, and each part has 1 to 32 letters or digits. \\
+\bottomrule
+\end{longtable}
+Other control header fields, such as \texttt{createTime}, are accepted and ignored.
+
+\subsection{Request header fields}
+\begin{longtable}{@{}p{3.6cm}p{2cm}p{1.8cm}p{7.2cm}@{}}
+\toprule
+\textbf{Name} & \textbf{Type} & \textbf{Required} & \textbf{Description} \\
+\midrule
+\endhead
+\texttt{eventType} & string & Yes & Type of event. One of \texttt{IMEI\_WHITELIST} or \texttt{IMEI\_WHITELIST\_FOR\_FIRST\_USAGE}. The list of accepted values is set by the service operator. \\
+\texttt{eventSource} & string & Yes & Name of the sending system. Must not be empty. \\
+\texttt{timeStamp} & long & Yes & Client send time in epoch milliseconds (UTC). \\
+\texttt{msisdn} & any & No & Kept for compatibility with earlier formats. Not used and not checked: any value, for example \texttt{0}, or no value is accepted. \\
+\texttt{token} & string & No & Access token, if it is not sent in the \texttt{Authorization} header (see Section~\ref{sec:sendtoken}). \\
+\bottomrule
+\end{longtable}
+
+\subsection{Request fields}
+\begin{longtable}{@{}p{3.6cm}p{2cm}p{1.8cm}p{7.2cm}@{}}
+\toprule
+\textbf{Name (\texttt{a})} & \textbf{Type} & \textbf{Required} & \textbf{Description} \\
+\midrule
+\endhead
+\texttt{operation} & string & No & \texttt{ADD} or \texttt{DELETE}, in uppercase. If the item is missing or its value is empty, \texttt{ADD} is used. \texttt{DELETE} is not implemented yet (see Section~\ref{sec:delete}). \\
+\texttt{batchId} & string & Yes & Identifier of the batch, assigned by the client. Any non-empty text. \\
+\texttt{effectiveDate} & string & Yes & Effective date of the batch, for example \texttt{2026-11-21T13:05:10+03:30}. Must not be empty; the format is not checked. \\
+\texttt{qty} & string & Yes & Number of IMEIs in the batch. Must be a positive integer and must equal the number of items in \texttt{imei\_list}. \\
+\texttt{imeiListChecksum} & string & Yes & SHA-256 checksum of the IMEI list, in lowercase hexadecimal (64 characters). See Section~\ref{sec:checksum}. \\
+\texttt{imei\_list} & string & Yes & A JSON array of IMEI strings, serialized as a string. Must not be empty. Each IMEI must be 14 to 16 digits (the 14-digit IMEI, optionally followed by a check digit or a 2-digit software version). Only the first 14 digits of each IMEI are stored. \\
+\bottomrule
+\end{longtable}
+Item names are case-sensitive (\texttt{batchId}, not \texttt{batchID}).
+
+%=====================================================================
+\subsection{Checksum calculation}
+\label{sec:checksum}
+%=====================================================================
+The \texttt{imeiListChecksum} is calculated by the client as follows:
+
+\begin{enumerate}
+  \item Take the IMEIs in the order they appear in \texttt{imei\_list}, exactly as sent (14 to 16 digits).
+  \item Join them with commas, with no spaces and no trailing comma.
+  \item Calculate the SHA-256 of that UTF-8 string, with no trailing newline.
+  \item Write the result as 64 lowercase hexadecimal characters.
+\end{enumerate}
+
+Example (Linux):
+\begin{lstlisting}[language={}]
+printf '%s' "86012345678901,860123456789012,8601234567890123" | sha256sum
+\end{lstlisting}
+
+If the checksum does not match the server calculation, the request is rejected with \texttt{CHECKSUM\_MISMATCH}.

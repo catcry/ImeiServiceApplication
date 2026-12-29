@@ -1,0 +1,143 @@
+% IMEI Whitelist Receiving Service - Interface Control Document.
+% Root file: open this one in TeXstudio and compile with XeLaTeX.
+% It must stay in this folder, because all paths are relative to it (latex-bonyan/...).
+\documentclass[12pt]{article}
+\usepackage{xinttools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{subcaption}
+\usepackage{array}
+\usepackage{lastpage}
+\usepackage{siunitx}
+%\usepackage{xepersian}
+%\usepackage{fontspec}
+%\usepackage{polyglossia}
+%\setmainlanguage{english}
+%\setotherlanguage{farsi}
+%\newfontfamily\farsifont[Script=Arabic]{BNazanin}
+%\usepackage{bidi}
+\usepackage{ifthen}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc} % often optional on newer LaTeX
+\usepackage{lmodern}        % or comment this out if using helvet
+\usepackage{helvet}         % Helvetica-like
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{fancyhdr}
+\usepackage[sfdefault]{carlito}
+\usepackage[top=3mm,includehead,headheight=20pt,
+             left=2.5cm,bottom=2.5cm,right=2.5cm,headsep=1cm]{geometry} 
+\usepackage{float}
+\usepackage{multirow}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{setspace}
+%\setstretch{1.3}
+\usepackage{indentfirst}
+\setlength{\parindent}{0ex} % Adjusts indentation of paragraphs
+\setlength{\parskip}{1em} % Adds space between paragraphs
+\usepackage{nicematrix}
+\usepackage{titlesec}
+\usepackage{xcolor}
+\usepackage[myheadings]{fullpage}
+\usepackage{array}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+%\setstretch{2.5}
+\usepackage{fontspec}
+\usepackage{longtable}
+\usepackage[textsize=small]{todonotes}
+
+% Code Embed
+\usepackage{listings}
+\usepackage{color} 
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\definecolor{MciBlue}{RGB}{40,70,120}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+
+
+\usepackage{titlesec}
+\titleformat{\section}
+  {\Large\sffamily\bfseries\color{MciBlue}}{\thesection}{0.7em}{}
+\titleformat{\subsection}
+  {\large\sffamily\bfseries\color{MciBlue}}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}
+  {\normalsize\sffamily\bfseries\color{MciBlue}}{\thesubsubsection}{0.7em}{}
+
+\lstset{language=XML,
+backgroundcolor=\color{backcolour},   
+commentstyle=\color{codegreen},
+keywordstyle=\color{magenta},
+numberstyle=\tiny\color{codegray},
+stringstyle=\color{codepurple},
+basicstyle=\ttfamily\footnotesize,
+breakatwhitespace=false,         
+breaklines=true,                 
+captionpos=b,                    
+keepspaces=true,                 
+numbers=left,                    
+numbersep=5pt,                  
+showspaces=false,                
+showstringspaces=false,
+showtabs=false,                  
+tabsize=2
+}
+
+% section with mark
+\newcommand{\csection}[3]{%
+    \ifthenelse{\equal{#3}{yes}}{\newpage}{}%
+    \section{#1}%
+    \label{#2}%
+    \markboth{#1}{}%
+}
+
+% header
+\newcommand{\cclogopath}{latex-bonyan/images/SupTel_logo_medium.png}
+\newcommand{\ccmcilogopath}{latex-bonyan/images/MCI_logo_(2025).svg.png}
+
+
+\definecolor{HdrBlue}{RGB}{40,70,120}
+
+%added for page number removal for Supptel word document
+\pagestyle{empty}
+
+\pagestyle{fancy}
+\fancyhf{} % Clear default headers and footers
+\fancyhead[L]{\small\sffamily\color{HdrBlue}}
+% Setting the header
+\fancyhead[R]{\includegraphics[scale=0.15]{\cclogopath}} % Logo on the Left
+\fancyhead[L]{\includegraphics[scale=0.025]{\ccmcilogopath}} % Logo on the Right
+\fancyhead[C]{\leftmark} % Section title in the Center
+%\fancyhead[R]{\thepage} % Page number on the Right
+
+% (optional) no header line:
+
+%\fancyfoot[R]{\leftmark} % Section title in the Center
+%\fancyfoot[C]{Suptel - 2025}
+%\fancyfoot[L]{\small\sffamily Page \thepage\ of \pageref{LastPage}}
+\fancyfoot[R]{\small\sffamily \thepage\ }
+\renewcommand{\footrulewidth}{0.4pt}
+% Adjust the header height, if necessary
+\setlength{\headheight}{15pt} % Increase if your logo is larger
+%\pretocmd{\section}{\clearpage\markboth{#1}{}}{}{}
+
+
+\input{latex-bonyan/bon-template-first-page}
+%\input{latex-bonyan/bn-template-certification}
+\input{latex-bonyan/bon-template-revision-history}
+\input{latex-bonyan/bon-template-approval-sheet}
+\input{latex-bonyan/icd-main}
+    
+
+
+\begin{document}
+    \makesolutiondoc
+\end{document}

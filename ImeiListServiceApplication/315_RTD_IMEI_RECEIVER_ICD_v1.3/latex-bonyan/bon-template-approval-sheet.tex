@@ -1,0 +1,20 @@
+\newcommand\Approval {}
+\newcommand\approvaladdrow[1]{
+    \global\oodef\Approval
+    {\expandafter\Approval\expandafter{\romannumeral0\xintcsvtolist{#1}}}
+}
+\newcommand\ApprovalSheet{
+	\begin{center}
+	\setlength{\arrayrulewidth}{1pt}
+    	\begin{NiceTabular}{|p{3cm}|p{3cm}|p{3cm}|p{3cm}|}
+    		\hline
+    		\RowStyle[rowcolor=BrickRed,color=white]
+        		\textbf{Name} & \textbf{Designation} & \textbf{Date} & \textbf{Signature}\\
+    		\hline
+    		\xintFor* ##1 in \Approval
+    		\do{\xintListWithSep{&}{##1}\\ \hline}
+    		\hline
+    	\end{NiceTabular}
+	\end{center}
+}
+\endinput

@@ -1,0 +1,70 @@
+The response of \texttt{/api/v1/imei/receive} has two string fields. The login response (Section~\ref{sec:login}) is not changed and keeps its own format.
+
+\begin{lstlisting}[language={}]
+{
+  "responseCode": "0",
+  "responseDesc": "<result code> - <conversationId> - <status>"
+}
+\end{lstlisting}
+
+\subsection{Response fields}
+\begin{longtable}{@{}p{4cm}p{11.5cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Description} \\
+\midrule
+\endhead
+\texttt{responseCode} & String. \texttt{"0"}: the event was received, whatever the result of the checks. This covers every response except authentication and rate-limit rejections. For those (\texttt{401}, \texttt{429}) it is the code as a string: the event was not received. \\
+\texttt{responseDesc} & String in the form \texttt{<result code> - <conversationId> - <status>}. The result code and status are the values in Section~\ref{sec:codes} (for example \texttt{400} and \texttt{CHECKSUM\_MISMATCH}). If the request has no valid \texttt{conversationId}, a dash (\texttt{-}) is written in its place. \\
+\bottomrule
+\end{longtable}
+
+\textbf{HTTP status.} When the event was received (\texttt{responseCode} \texttt{"0"}), the HTTP status is always \texttt{200}. It acknowledges that the event was received, whatever the result; the result is reported only in \texttt{responseDesc}. For \texttt{401} and \texttt{429}, the HTTP status is the same as \texttt{responseCode}.
+
+\texttt{responseCode} \texttt{"0"} does not mean that the batch was stored. A client must read the status in \texttt{responseDesc}:
+\begin{itemize}
+  \item \texttt{SUCCESS}: the batch was stored.
+  \item \texttt{MISSING\_REQUEST} caused by a header error: the batch may have been stored (see Section~\ref{sec:codes}).
+  \item \texttt{DUPLICATE\_IGNORED}: the batch was received earlier; nothing new was stored.
+  \item Any other status: nothing was stored.
+\end{itemize}
+
+For \texttt{429}, the \texttt{Retry-After} HTTP header gives the seconds to wait.
+
+%=====================================================================
+\subsection{Status and error codes}
+\label{sec:codes}
+%=====================================================================
+\subsubsection{Event received: \texttt{responseCode} is \texttt{"0"}, HTTP status 200}
+\begin{longtable}{@{}p{1.3cm}p{4.6cm}p{1.6cm}p{8cm}@{}}
+\toprule
+\textbf{Code} & \textbf{status} & \textbf{Stored} & \textbf{Meaning} \\
+\midrule
+\endhead
+200 & \texttt{SUCCESS} & Yes & Batch accepted and stored. \\
+200 & \texttt{DUPLICATE\_IGNORED} & No & Batch already received; ignored. Reserved; not returned yet. \\
+400 & \texttt{MISSING\_REQUEST} & See note & Request envelope missing or malformed; \texttt{conversationId} missing or not a UUID or event ID; a \texttt{header} field missing or invalid; \texttt{batchId} or \texttt{effectiveDate} missing. \\
+400 & \texttt{INVALID\_OPERATION} & No & \texttt{operation} is present but is not \texttt{ADD} or \texttt{DELETE}. \\
+400 & \texttt{INVALID\_IMEI\_LIST} & No & \texttt{imei\_list} cannot be parsed, is empty, or contains an IMEI that is not 14 to 16 digits. \\
+400 & \texttt{QTY\_INVALID} & No & \texttt{qty} is not a positive integer. \\
+400 & \texttt{QTY\_MISMATCH} & No & \texttt{qty} differs from the number of IMEIs. \\
+400 & \texttt{CHECKSUM\_MISMATCH} & No & \texttt{imeiListChecksum} does not match. \\
+409 & \texttt{IDEMPOTENCY\_MISMATCH} & No & Same batch ID with different content. Reserved; not returned yet. \\
+413 & \texttt{BATCH\_SIZE\_EXCEEDED} & No & More IMEIs than the allowed maximum. \\
+500 & \texttt{INTERNAL\_SERVER\_ERROR} & No & Unexpected server error. \\
+501 & \texttt{NOT\_IMPLEMENTED} & No & \texttt{operation} is \texttt{DELETE}; not supported yet. \\
+\bottomrule
+\end{longtable}
+
+Note: \texttt{MISSING\_REQUEST} caused by a header error stores the batch if the payload is valid (see Section~\ref{sec:validation}). \texttt{MISSING\_REQUEST} for any other reason stores nothing.
+
+\subsubsection{Event not received: \texttt{responseCode} and HTTP status are the code}
+\begin{longtable}{@{}p{1.3cm}p{4.6cm}p{1.6cm}p{8cm}@{}}
+\toprule
+\textbf{Code} & \textbf{status} & \textbf{Stored} & \textbf{Meaning} \\
+\midrule
+\endhead
+401 & \texttt{TOKEN\_INVALID} & No & Token missing, wrong, or expired. Log in again. \\
+429 & \texttt{RATE\_LIMITED} & No & Too many requests from this IP address. Wait for the \texttt{Retry-After} time, then retry. \\
+429 & \texttt{QUOTA\_EXCEEDED} & No & Request quota of this user is used up. Reserved; not returned yet. \\
+\bottomrule
+\end{longtable}

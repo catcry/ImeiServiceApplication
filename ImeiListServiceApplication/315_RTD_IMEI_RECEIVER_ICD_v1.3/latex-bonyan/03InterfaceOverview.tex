@@ -1,0 +1,17 @@
+\begin{tabular}{@{}p{4.5cm}p{10cm}@{}}
+\toprule
+\textbf{Item} & \textbf{Value} \\
+\midrule
+Protocol & HTTPS (TLS 1.2 or 1.3), HTTP/1.1, REST \\
+Method & \texttt{POST} \\
+Login endpoint & \texttt{https://10.19.129.20:12444/api/v1/auth/token} \\
+Service endpoint & \texttt{https://10.19.129.20:12443/api/v1/imei/receive} \\
+Content type & \texttt{application/json}, UTF-8 \\
+Authentication & Token from a login request, sent with each request (see Section~\ref{sec:auth}) \\
+Rate limit & One request per 10 seconds per client IP address (see Section~\ref{sec:ratelimit}) \\
+Response format & \texttt{application/json} \\
+\bottomrule
+\end{tabular}
+
+\vspace{10pt}
+Each port serves only its own endpoint. Any other path on that port returns \texttt{404}, and any method other than \texttt{POST} returns \texttt{403}.

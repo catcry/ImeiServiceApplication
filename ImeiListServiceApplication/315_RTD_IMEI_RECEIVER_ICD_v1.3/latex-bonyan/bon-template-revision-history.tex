@@ -1,0 +1,21 @@
+\newcommand\Revisions {}
+%\section {Document Control Sheet}
+\newcommand\addrevision[1]{
+    \global\oodef\Revisions
+    {\expandafter\Revisions\expandafter{\romannumeral0\xintcsvtolist{#1}}}
+}
+\newcommand\RevisionHistory{
+	\begin{center}
+	\setlength{\arrayrulewidth}{1pt}
+	% Changed the 3rd column from 'l' to 'p{7cm}'
+	\begin{NiceTabular}{|c|c|l|c|>{\raggedright\arraybackslash}p{3cm}|}
+		\hline
+		\RowStyle[rowcolor=BrickRed,color=white]
+    		\textbf{Rev.} & \textbf{Date} & \textbf{Description} & \textbf{Affected Sections}&\textbf{Prepared by} \\
+		\hline
+		\xintFor* ##1 in \Revisions
+		\do{\xintListWithSep{&}{##1}\\ \hline}
+	\end{NiceTabular}
+	\end{center}
+}
+\endinput

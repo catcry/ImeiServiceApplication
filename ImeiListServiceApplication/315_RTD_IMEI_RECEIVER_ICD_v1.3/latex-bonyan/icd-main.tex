@@ -1,0 +1,86 @@
+\newcommand{\makesolutiondoc}{
+	\titlespacing*{\section}{0pt}{8ex plus 1ex minus .2ex}{2.3ex plus .2ex}
+	\titlespacing*{\subsection}{20pt}{3.5ex plus 1ex minus .2ex}{1.3ex plus .2ex}
+	%\pagenumbering{gobble} 
+    \pagenumbering{arabic} 
+	%\\headfoot[Solution Document]{001}{}{Bonyan System}
+	\firstpage[December]{ 2026}{IMEI Whitelist Receiving Service \\ Interface Control Document\\ 
+    Version 1.5}
+	
+	\newpage
+	%\doccertif[Roaming Management System Upgrade]{205}{2025-07-02}{3}{}{}
+	
+	\newpage 
+	\tableofcontents
+   % \markboth{}{}
+
+ 
+	\newpage
+
+	
+	\newpage
+    \csection{Document Control Sheet}{}{yes}
+	\input{latex-bonyan/01DocumentContorlSheet}
+
+ 
+	\csection{About This Document}{}{yes}
+    \setstretch{1.4}
+	\vspace{10pt}
+    \input{latex-bonyan/02About}
+
+
+ %   \csection{Abbreviations}
+ %   \setstretch{1.4}
+%	\vspace{10pt}
+%    \input{latex-bonyan/02Abbreviations}
+
+
+ 
+	\csection{Interface Overview}{}{no}
+    \vspace{10pt}
+    \input{latex-bonyan/03InterfaceOverview}
+	\vspace{50pt}
+
+
+ 	\csection{Access Control}{sec:auth}{yes}
+    \vspace{10pt}
+    \input{latex-bonyan/04AccessControl}
+	\vspace{35pt}
+
+    \csection{Request Structure}{}{yes}
+    \vspace{10pt}
+    \input{latex-bonyan/05RequestStructure}
+	
+    
+    \csection{Validation Rules}{sec:validation}{no}
+    \vspace{10pt}
+    \input{latex-bonyan/06ValidationRules}
+	\vspace{35pt}
+	\vspace{35pt}
+    
+    \csection{Response structure}{}{yes}
+    \vspace{10pt}
+    \input{latex-bonyan/07ResponseStructure}
+	\vspace{35pt}
+	\vspace{35pt}
+
+    \csection{Examples}{}{no}
+    \vspace{10pt}
+    \input{latex-bonyan/08Examples}
+	
+
+    \csection{Open Items}{}{no}
+    \vspace{10pt}
+    \input{latex-bonyan/09OpenItems}
+	\vspace{35pt}
+	\vspace{35pt}
+
+	%\section{Risks}
+	%\vspace{45pt}
+	
+	%\section{Test cases}
+	%\vspace{45pt}
+	
+	%\section{Appendices}
+}
+\endinput

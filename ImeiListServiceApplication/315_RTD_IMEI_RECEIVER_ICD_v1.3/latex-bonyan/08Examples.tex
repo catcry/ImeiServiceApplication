@@ -1,0 +1,92 @@
+\subsection{Successful request}
+Log in first, then send the batch with the token from the login response.
+\begin{lstlisting}[language={}]
+# 1. Log in
+curl -X POST https://10.19.129.20:12444/api/v1/auth/token \
+  -H "username: <username>" -H "password: <password>"
+
+# 2. Send the batch
+curl -X POST https://10.19.129.20:12443/api/v1/imei/receive \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"request":[
+        {"controlHeader":
+            {"conversationId":"EV-1796914105630-2YQKFBV9-L4191LRLV59WV"},
+        "header":
+            {"eventType":"IMEI_WHITELIST",
+            "eventSource":"CAMPAIGN",
+            "timeStamp":<epoch-ms>,
+            "msisdn":0},
+            "payload":[
+                {"a":"operation","v":"ADD"},
+                {"a":"batchId","v":"BATCH-1"},
+                {"a":"effectiveDate","v":"2026-11-21T13:05:10+03:30"},
+                {"a":"qty","v":"3"},
+                {"a":"imeiListChecksum","v":"<sha256>"},
+                {"a":"imei_list", "v":
+                    "[\"86012345678901\",\"860123456789012\",\"8601234567890123\"]"
+            }]}]}'
+\end{lstlisting}
+The \texttt{operation} item may be left out; the batch is then handled as \texttt{ADD}.
+
+\subsection{Success}
+\begin{lstlisting}[language={}]
+HTTP 200
+{
+  "responseCode": "0",
+  "responseDesc": "200 - EV-1796914105630-2YQKFBV9-L4191LRLV59WV - SUCCESS"
+}
+\end{lstlisting}
+
+\subsection{Event received, checksum mismatch}
+The HTTP status is \texttt{200} because the event was received; the result is in \texttt{responseDesc}.
+\begin{lstlisting}[language={}]
+HTTP 200
+{
+  "responseCode": "0",
+  "responseDesc": "400 - EV-1796914105630-2YQKFBV9-L4191LRLV59WV - CHECKSUM_MISMATCH"
+}
+\end{lstlisting}
+
+\subsection{Event received, invalid header}
+The \texttt{conversationId} is not a UUID or an event ID, so a dash is written in its place. If the payload is valid, the batch is stored.
+\begin{lstlisting}[language={}]
+HTTP 200
+{
+  "responseCode": "0",
+  "responseDesc": "400 - - - MISSING_REQUEST"
+}
+\end{lstlisting}
+
+\subsection{Request with DELETE}
+\label{sec:delete}
+A \texttt{DELETE} request is authenticated and validated for \texttt{operation} only. It then returns:
+\begin{lstlisting}[language={}]
+HTTP 200
+{
+  "responseCode": "0",
+  "responseDesc": "501 - EV-1796914105630-2YQKFBV9-L4191LRLV59WV - NOT_IMPLEMENTED"
+}
+\end{lstlisting}
+
+\subsection{Error: invalid token}
+\label{sec:ex-token}
+\begin{lstlisting}[language={}]
+HTTP 401
+{
+  "responseCode": "401",
+  "responseDesc": "401 - EV-1796914105630-2YQKFBV9-L4191LRLV59WV - TOKEN_INVALID"
+}
+\end{lstlisting}
+
+\subsection{Error: rate limit exceeded}
+\label{sec:ex-ratelimit}
+\begin{lstlisting}[language={}]
+HTTP 429
+Retry-After: 10
+{
+  "responseCode": "429",
+  "responseDesc": "429 - - - RATE_LIMITED"
+}
+\end{lstlisting}
+The body is not read when the limit is exceeded, so no \texttt{conversationId} is available and a dash is written in its place.
