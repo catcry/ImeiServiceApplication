@@ -56,6 +56,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         long waitMs = tryAcquire(key, System.currentTimeMillis(), minIntervalMs);
         if (waitMs > 0) {
             long retryAfter = Math.max(1, (waitMs + 999) / 1000);   // rounded up to whole seconds
+            req.setAttribute(ImeiResponseFactory.RESULT_ATTRIBUTE, RATE_LIMITED.name());
             res.setStatus(429);
             res.setHeader("Retry-After", String.valueOf(retryAfter));
             res.setContentType("application/json");

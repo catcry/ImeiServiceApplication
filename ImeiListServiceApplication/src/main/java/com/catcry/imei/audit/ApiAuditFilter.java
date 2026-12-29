@@ -4,6 +4,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import com.catcry.imei.service.ImeiResponseFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
@@ -62,20 +63,21 @@ public class ApiAuditFilter extends OncePerRequestFilter {
                     : (String) req.getAttribute("auditUser");           // set by the receiver after auth
             String conversationId = oneLine((String) req.getAttribute("auditConversationId"));
             int status = response.getStatus();
+            String result = (String) req.getAttribute(ImeiResponseFactory.RESULT_ATTRIBUTE);
             String responseBody = mask(new String(response.getContentAsByteArray(), StandardCharsets.UTF_8));
 
-            audit.info("ip={} port={} method={} uri={} user={} conversationId={} batch={} status={} ms={} response={}",
+            audit.info("ip={} port={} method={} uri={} user={} conversationId={} batch={} status={} result={} ms={} response={}",
                     req.getRemoteAddr(), req.getLocalPort(), req.getMethod(), req.getRequestURI(),
                     oneLine(user), conversationId,
                     oneLine((String) req.getAttribute("auditBatchId")),
-                    status, ms, truncate(responseBody));
+                    status, oneLine(result), ms, truncate(responseBody));
 
-            Level level = requestLevel(auth, status, (Boolean) req.getAttribute(STORED_ATTRIBUTE));
+            Level level = requestLevel(auth, status, result, (Boolean) req.getAttribute(STORED_ATTRIBUTE));
             if (requestLog.isEnabledForLevel(level)) {
                 requestLog.atLevel(level).log(
-                        "ip={} port={} method={} uri={} user={} conversationId={} status={} stored={} request={} response={}",
+                        "ip={} port={} method={} uri={} user={} conversationId={} status={} result={} stored={} request={} response={}",
                         req.getRemoteAddr(), req.getLocalPort(), req.getMethod(), req.getRequestURI(),
-                        oneLine(user), conversationId, status,
+                        oneLine(user), conversationId, status, oneLine(result),
                         stored(req), mask(new String(request.getBody(), StandardCharsets.UTF_8)), responseBody);
             }
 
@@ -84,14 +86,22 @@ public class ApiAuditFilter extends OncePerRequestFilter {
     }
 
     /**
+     * Based on the result, not the HTTP status (received events always get HTTP 200):
      * INFO:  success, login calls, and calls stopped by the token check or the rate limit.
      * WARN:  rejected, but the IMEI list was still stored (invalid controlHeader/header).
      * ERROR: rejected and nothing stored, or a server error.
      */
-    static Level requestLevel(boolean auth, int status, Boolean stored) {
-        if (auth || status < 300 || status == 401 || status == 429) return Level.INFO;
-        if (Boolean.TRUE.equals(stored)) return Level.WARN;
-        return Level.ERROR;
+    static Level requestLevel(boolean auth, int status, String result, Boolean stored) {
+        if (auth) return Level.INFO;
+        if (result == null) {                       // no result recorded, e.g. 404 on the wrong port
+            return status < 400 ? Level.INFO : Level.ERROR;
+        }
+        switch (result) {
+            case "SUCCESS", "TOKEN_INVALID", "RATE_LIMITED", "QUOTA_EXCEEDED":
+                return Level.INFO;
+            default:
+                return Boolean.TRUE.equals(stored) ? Level.WARN : Level.ERROR;
+        }
     }
 
     private static String stored(HttpServletRequest req) {

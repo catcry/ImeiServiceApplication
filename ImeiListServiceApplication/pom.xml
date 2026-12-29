@@ -13,7 +13,7 @@
 
     <groupId>com.catcry.imei</groupId>
     <artifactId>ImeiListServiceApplication</artifactId>
-    <version>1.4.0</version>
+    <version>1.5.0</version>
     <name>ImeiListServiceApplication</name>
 
     <properties>

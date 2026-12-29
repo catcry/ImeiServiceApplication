@@ -1,11 +1,12 @@
 # IMEI Whitelist Receiving Service
 
-Version **1.4.0** · Spring Boot 3.3.5 · Java 21
+Version **1.5.0** · Spring Boot 3.3.5 · Java 21
 
 A REST service that receives IMEI whitelist batches from client systems, validates them, and
 writes each valid IMEI list to a CSV file. The interface is described in the Interface Control
-Document (ICD); the updated sections for this version are in
-[docs/ICD_v1.4_updated_sections.tex](docs/ICD_v1.4_updated_sections.tex).
+Document (ICD) version 1.5. Its LaTeX source is in
+[ImeiListServiceApplication/315_RTD_IMEI_RECEIVER_ICD_v1.3/](ImeiListServiceApplication/315_RTD_IMEI_RECEIVER_ICD_v1.3/)
+(section files `latex-bonyan/01`–`09*.tex`).
 
 - [How it works](#how-it-works)
 - [Endpoints and ports](#endpoints-and-ports)
@@ -18,7 +19,7 @@ Document (ICD); the updated sections for this version are in
 - [Configuration](#configuration)
 - [Build and run](#build-and-run)
 - [Deployment behind nginx](#deployment-behind-nginx)
-- [Changes since the last commit (1.1.0 → 1.4.0)](#changes-since-the-last-commit-110--140)
+- [Changes since the last commit (1.1.0 → 1.5.0)](#changes-since-the-last-commit-110--150)
 - [Known limitations and open items](#known-limitations-and-open-items)
 
 ## How it works
@@ -137,7 +138,7 @@ Checks run in this order:
    operation → DELETE → batchId and effectiveDate → imei_list → batch size → qty → checksum.
 
 If the payload is valid, the IMEI list is stored **even when step 3 failed**. The response then
-is still `400 MISSING_REQUEST`, and the log records that the list was stored.
+still reports `MISSING_REQUEST`, and the log records that the list was stored.
 
 ## Responses
 
@@ -147,27 +148,35 @@ Every response of `/api/v1/imei/receive` has two string fields:
 { "responseCode": "0", "responseDesc": "200 - EV-1796914105630-2YQKFBV9-L4191LRLV59WV - SUCCESS" }
 ```
 
-- `responseCode` is `"0"` when the event was received, whatever the result. It is the HTTP
-  status only for `401` (token) and `429` (rate limit).
-- `responseDesc` is `<HTTP status> - <conversationId> - <status>`. If the conversationId is
-  missing or invalid, a `-` is written in its place.
-- The HTTP status of the response is the same as the first part of `responseDesc`.
+- `responseCode` is `"0"` when the event was received, whatever the result. Only `401` (token)
+  and `429` (rate limit) return their code instead, because the event is refused before it is read.
+- **The HTTP status is `200` for every received event** (`responseCode` `"0"`), including
+  rejected batches and server errors. It is an acknowledgement for the event producer, which does
+  not act on the result. For `401` and `429` the HTTP status is the same as `responseCode`.
+- `responseDesc` is `<result code> - <conversationId> - <status>` and reports the real result,
+  e.g. `400 - EV-... - CHECKSUM_MISMATCH`. If the conversationId is missing or invalid, a `-` is
+  written in its place.
 - Only `SUCCESS` means the batch was stored and the request was fully valid.
 
-| Status | HTTP | responseCode | IMEI list stored |
-|---|---|---|---|
-| `SUCCESS` | 200 | `"0"` | yes |
-| `MISSING_REQUEST` (invalid controlHeader/header, payload valid) | 400 | `"0"` | **yes** |
-| `MISSING_REQUEST` (invalid header and invalid payload; body missing or unreadable; no `request`; `batchId`/`effectiveDate` missing) | 400 | `"0"` | no |
-| `INVALID_OPERATION` | 400 | `"0"` | no |
-| `INVALID_IMEI_LIST` | 400 | `"0"` | no |
-| `QTY_INVALID` / `QTY_MISMATCH` | 400 | `"0"` | no |
-| `CHECKSUM_MISMATCH` | 400 | `"0"` | no |
-| `BATCH_SIZE_EXCEEDED` | 413 | `"0"` | no |
-| `INTERNAL_SERVER_ERROR` | 500 | `"0"` | no |
-| `NOT_IMPLEMENTED` (DELETE) | 501 | `"0"` | no |
-| `TOKEN_INVALID` | 401 | `"401"` | no |
-| `RATE_LIMITED` (with `Retry-After` header) | 429 | `"429"` | no |
+```
+HTTP 200
+{"responseCode":"0","responseDesc":"400 - EV-1796914105630-2YQKFBV9-L4191LRLV59WV - CHECKSUM_MISMATCH"}
+```
+
+| Status | Result code (in responseDesc) | HTTP status | responseCode | IMEI list stored |
+|---|---|---|---|---|
+| `SUCCESS` | 200 | 200 | `"0"` | yes |
+| `MISSING_REQUEST` (invalid controlHeader/header, payload valid) | 400 | 200 | `"0"` | **yes** |
+| `MISSING_REQUEST` (invalid header and invalid payload; body missing or unreadable; no `request`; `batchId`/`effectiveDate` missing) | 400 | 200 | `"0"` | no |
+| `INVALID_OPERATION` | 400 | 200 | `"0"` | no |
+| `INVALID_IMEI_LIST` | 400 | 200 | `"0"` | no |
+| `QTY_INVALID` / `QTY_MISMATCH` | 400 | 200 | `"0"` | no |
+| `CHECKSUM_MISMATCH` | 400 | 200 | `"0"` | no |
+| `BATCH_SIZE_EXCEEDED` | 413 | 200 | `"0"` | no |
+| `INTERNAL_SERVER_ERROR` | 500 | 200 | `"0"` | no |
+| `NOT_IMPLEMENTED` (DELETE) | 501 | 200 | `"0"` | no |
+| `TOKEN_INVALID` | 401 | **401** | `"401"` | no |
+| `RATE_LIMITED` (with `Retry-After` header) | 429 | **429** | `"429"` | no |
 
 `DUPLICATE_IGNORED`, `IDEMPOTENCY_MISMATCH` and `QUOTA_EXCEEDED` are defined but not returned yet.
 
@@ -190,10 +199,11 @@ Each valid batch is written to `imei.storage.path` as:
 | Log | Default file | Content | Rotation | Kept |
 |---|---|---|---|---|
 | Application | `/home/catcry/data/imei-service.log` | Start-up, errors, one `Rejected:` line per rejected call with the exact reason | daily and at 100 MB | 90 days |
-| Audit | `/home/catcry/data/audit/imei-audit.log` | One row for **every** call: IP, port, user, conversationId, batchId, status, time, response | daily | 90 days |
-| Request | `/home/catcry/data/audit/imei-request.log` | Full request body and response, filtered by level | daily | 30 days |
+| Audit | `/home/catcry/data/audit/imei-audit.log` | One row for **every** call: IP, port, user, conversationId, batchId, HTTP status, `result` (the real status, e.g. `CHECKSUM_MISMATCH`), time, response | daily | 90 days |
+| Request | `/home/catcry/data/audit/imei-request.log` | Full request body, `result`, `stored` and the response, filtered by level | daily | 30 days |
 
-Request log levels (`imei.request.log.level`):
+Received events always have HTTP status 200, so use the `result` field, not `status`, to find
+rejected calls. Request log levels (`imei.request.log.level`) are also based on the result:
 
 | Level | Calls written |
 |---|---|
@@ -245,7 +255,7 @@ cd ImeiListServiceApplication && mvn clean package
 ```
 
 ```bash
-java -jar ImeiListServiceApplication/target/ImeiListServiceApplication-1.4.0.jar
+java -jar ImeiListServiceApplication/target/ImeiListServiceApplication-1.5.0.jar
 ```
 
 ## Deployment behind nginx
@@ -266,16 +276,29 @@ Before deploying:
 3. Set `server.address=127.0.0.1` so clients cannot reach the app directly on 12080/12081.
 4. Open only 12443 and 12444 in the firewall.
 
-## Changes since the last commit (1.1.0 → 1.4.0)
+## Changes since the last commit (1.1.0 → 1.5.0)
 
 The last commit is `57514c4` "OAuth Enabled" (2026-12-04). Changes since then:
 
-### Interface (ICD v1.3 and later)
+### 1.5.0: HTTP 200 acknowledgement
+
+- **HTTP status 200 for every received event** (`responseCode` `"0"`), including rejected
+  batches and server errors, as an acknowledgement for the event producer. Before, the HTTP status
+  was the result code (400, 413, 500, 501). Only 401 and 429 keep their HTTP status.
+- **responseDesc** carries the result code and status, e.g. `400 - EV-... - CHECKSUM_MISMATCH`.
+- **New `result` field** in the audit and request logs with the real status; the request log
+  level is now based on it (`ResponseStatus`, `ImeiResponseFactory`, `ApiAuditFilter`,
+  `RateLimitFilter`).
+- Project version 1.5.0 in `pom.xml`; ICD version 1.5.
+
+### 1.4.0
+
+#### Interface (ICD v1.3 and 1.4)
 
 - **New response format** for `/imei/receive`: `{"responseCode","responseDesc"}` replaces the
   old `response[].result` envelope (`ImeiResponse`, new `ResponseStatus`, `ImeiResponseFactory`).
 - **responseCode** is `"0"` for every received event, including 500 and 501; only 401 and 429
-  return their HTTP status.
+  return their code.
 - **Login fix:** the login compared the configured credentials with themselves, so any
   username and password was accepted. It now compares them with the headers sent.
 - **Login 401** now returns the `result` body from the ICD.
@@ -284,23 +307,23 @@ The last commit is `57514c4` "OAuth Enabled" (2026-12-04). Changes since then:
   one of the allowed values; `eventSource` and `timeStamp` are required.
 - **msisdn** is no longer checked or mapped; any value is accepted.
 - **operation** is optional; missing or empty means `ADD`.
-- **Invalid header, valid payload:** the IMEI list is now stored, and the response is still
-  `400 MISSING_REQUEST`.
+- **Invalid header, valid payload:** the IMEI list is now stored, and the response still reports
+  `MISSING_REQUEST`.
 - **IMEIs** may be 14 to 16 digits; only the first 14 are stored.
 - **Stricter payload checks:** `qty` must be positive, the IMEI list must not be empty, a missing
-  `batchId` returns 400 instead of 500, and the checksum must be lowercase.
-- **Unreadable JSON or wrong content type** returns `400 MISSING_REQUEST` (new
+  `batchId` returns `MISSING_REQUEST` instead of a server error, and the checksum must be lowercase.
+- **Unreadable JSON or wrong content type** returns `MISSING_REQUEST` (new
   `ImeiExceptionHandler`).
 - **Rate limit:** the 429 body follows the ICD, `Retry-After` is the actual remaining time
   rounded up, and the login endpoint has its own limit (1 per 5 minutes).
 
-### Deployment
+#### Deployment
 
 - **Separate ports** for login and the service (`PortConfig`, `PortRoutingFilter`).
 - **Running behind nginx:** the client IP is taken from `X-Forwarded-For`, and an nginx
   configuration is included (`deploy/nginx/imei-service.conf`).
 
-### Logging
+#### Logging
 
 - **Audit log** moved to its own file, covers both endpoints, masks tokens, and keeps each entry
   on one row (`ApiAuditFilter`, new `logback-spring.xml`).
@@ -308,11 +331,12 @@ The last commit is `57514c4` "OAuth Enabled" (2026-12-04). Changes since then:
   (`CachedBodyRequest`).
 - **Application log** now rotates daily and at 100 MB, and keeps 90 days.
 
-### Clean-up
+#### Clean-up
 
 - Removed the unused `AuthenticationService` and `CsvExportService`.
 - Project version raised to 1.4.0 in `pom.xml`.
-- Updated ICD sections added in `docs/ICD_v1.4_updated_sections.tex`.
+- ICD updated to version 1.4 (`315_RTD_IMEI_RECEIVER_ICD_v1.3/latex-bonyan/`).
+
 
 ## Known limitations and open items
 

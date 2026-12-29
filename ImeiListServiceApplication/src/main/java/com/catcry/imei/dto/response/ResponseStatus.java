@@ -2,9 +2,13 @@ package com.catcry.imei.dto.response;
 
 /**
  * Status values of /api/v1/imei/receive.
- * {@code received} = true means responseCode is "0": the event was received, whatever the result.
- * Only authentication (token) and rate-limit/quota rejections return the HTTP status code instead,
- * because in those cases the request is refused before the event is read.
+ * <p>
+ * {@code received} = true means the event was received, whatever the result: responseCode is "0"
+ * and the HTTP status is always 200 (an acknowledgement). The result is reported in responseDesc
+ * as {@code <code> - <conversationId> - <status>}, where {@code code} is the result code below.
+ * <p>
+ * Only authentication (token) and rate-limit/quota rejections are not received: the request is
+ * refused before the event is read, and responseCode and the HTTP status are both {@code code}.
  */
 public enum ResponseStatus {
 
@@ -27,16 +31,22 @@ public enum ResponseStatus {
     RATE_LIMITED(429, false),
     QUOTA_EXCEEDED(429, false);
 
-    private final int httpStatus;
+    private final int code;
     private final boolean received;
 
-    ResponseStatus(int httpStatus, boolean received) {
-        this.httpStatus = httpStatus;
+    ResponseStatus(int code, boolean received) {
+        this.code = code;
         this.received = received;
     }
 
+    /** Result code, written as the first part of responseDesc (e.g. 400 for CHECKSUM_MISMATCH). */
+    public int code() {
+        return code;
+    }
+
+    /** HTTP status of the response: 200 for every received event, otherwise the result code. */
     public int httpStatus() {
-        return httpStatus;
+        return received ? 200 : code;
     }
 
     public boolean received() {

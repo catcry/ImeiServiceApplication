@@ -4,6 +4,8 @@ import com.catcry.imei.dto.response.ImeiResponse;
 import com.catcry.imei.dto.response.ResponseStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 
 import java.util.regex.Pattern;
 
@@ -26,13 +28,24 @@ public class ImeiResponseFactory {
     }
 
     public ImeiResponse body(ResponseStatus status, String conversationId) {
-        String code = status.received() ? "0" : String.valueOf(status.httpStatus());
+        String code = status.received() ? "0" : String.valueOf(status.code());
         String id = isValidConversationId(conversationId) ? conversationId : "-";
-        return new ImeiResponse(code, status.httpStatus() + " - " + id + " - " + status.name());
+        return new ImeiResponse(code, status.code() + " - " + id + " - " + status.name());
     }
 
     public ResponseEntity<ImeiResponse> entity(ResponseStatus status, String conversationId) {
+        recordResult(status);
         return ResponseEntity.status(status.httpStatus()).body(body(status, conversationId));
+    }
+
+    /** Request attribute holding the result status, written to the audit and request logs. */
+    public static final String RESULT_ATTRIBUTE = "auditResult";
+
+    private static void recordResult(ResponseStatus status) {
+        RequestAttributes attrs = RequestContextHolder.getRequestAttributes();
+        if (attrs != null) {
+            attrs.setAttribute(RESULT_ATTRIBUTE, status.name(), RequestAttributes.SCOPE_REQUEST);
+        }
     }
 
     /** Plain JSON for places that write the body directly (servlet filters). */
