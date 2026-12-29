@@ -1,64 +1,45 @@
 package com.catcry.imei.service;
 
 import com.catcry.imei.dto.response.ImeiResponse;
-import com.catcry.imei.dto.response.ImeiResponse.Envelope;
-import com.catcry.imei.dto.response.ImeiResponse.ErrorDetail;
-import com.catcry.imei.dto.response.ImeiResponse.Summary;
+import com.catcry.imei.dto.response.ResponseStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
-import java.util.UUID;
+import java.util.regex.Pattern;
 
+/** Builds the two-field response of /api/v1/imei/receive (ICD v1.3, section 7). */
 @Component
 public class ImeiResponseFactory {
 
-    // Type 1: new batch, all IMEIs processed
-    public Envelope success(String conversationId, String batchId, String operation, int qty) {
-        return wrap(conversationId, 200, "SUCCESS", false, batchId, operation,
-                "All IMEIs processed successfully.", null,
-                new Summary(qty, qty, 0), List.of());
+    /** Canonical 36-character UUID form, e.g. 3f2a1b9c-7d4e-4a10-9b2f-6c8e1d5a7b3c */
+    private static final Pattern UUID_PATTERN = Pattern.compile(
+            "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
+
+    /** Event ID form: EV-<epoch ms>-<part>-<part>, e.g. EV-1796914105630-2YQKFBV9-L4191LRLV59WV */
+    private static final Pattern EVENT_ID_PATTERN = Pattern.compile(
+            "^EV-[0-9]{13}-[0-9A-Za-z]{1,32}-[0-9A-Za-z]{1,32}$");
+
+    public static boolean isValidConversationId(String conversationId) {
+        return conversationId != null
+                && (UUID_PATTERN.matcher(conversationId).matches()
+                || EVENT_ID_PATTERN.matcher(conversationId).matches());
     }
 
-    // Type 2: conversationId or batchId was already processed
-    public Envelope duplicate(String conversationId, String batchId, String operation,
-                              int qty, long firstProcessedAt) {
-        return wrap(conversationId, 200, "DUPLICATE_IGNORED", true, batchId, operation,
-                "Request ignored: conversationId and batchId have already been processed.",
-                firstProcessedAt, new Summary(qty, 0, 0), List.of());
+    public ImeiResponse body(ResponseStatus status, String conversationId) {
+        String code = status.received() ? "0" : String.valueOf(status.httpStatus());
+        String id = isValidConversationId(conversationId) ? conversationId : "-";
+        return new ImeiResponse(code, status.httpStatus() + " - " + id + " - " + status.name());
     }
 
-    // Type 3: reused id with a different payload
-    public Envelope integrityMismatch(String conversationId, String batchId) {
-        return wrap(conversationId, 409, "IDEMPOTENCY_MISMATCH", true, batchId, null,
-                "Reused conversationId/batchId with different payload or checksum.",
-                null, null,
-                List.of(new ErrorDetail("PAYLOAD_MUTATION_DETECTED",
-                        "Checksum does not match the original recorded batch execution.")));
+    public ResponseEntity<ImeiResponse> entity(ResponseStatus status, String conversationId) {
+        return ResponseEntity.status(status.httpStatus()).body(body(status, conversationId));
     }
 
-    // Types 4-6 and auth/validation errors
-    public Envelope error(String conversationId, String batchId, int httpStatus,
-                          String status, String message, ErrorDetail... errors) {
-        return wrap(conversationId, httpStatus, status, false, batchId, null,
-                message, null, null, List.of(errors));
-    }
-
-    private Envelope wrap(String conversationId, int statusCode, String status,
-                          boolean duplicate, String batchId, String operation,
-                          String message, Long firstProcessedAt,
-                          Summary summary, List<ErrorDetail> errors) {
-
-        ImeiResponse.Header header = new ImeiResponse.Header(
-                "IMEI_WHITELIST_RESPONSE",
-                "IMEI_PROVISIONING_SERVICE",
-                System.currentTimeMillis(),
-                "EVT-SYS-" + UUID.randomUUID().toString().substring(0, 7).toUpperCase());
-
-        ImeiResponse.Result result = new ImeiResponse.Result(
-                statusCode, status, duplicate, batchId, operation, message,
-                firstProcessedAt, summary, errors);
-
-        return new Envelope(List.of(new ImeiResponse.Item(
-                new ImeiResponse.ControlHeader(conversationId), header, result)));
+    /** Plain JSON for places that write the body directly (servlet filters). */
+    public String json(ResponseStatus status, String conversationId) {
+        ImeiResponse r = body(status, conversationId);
+        // Values contain only [0-9A-Za-z_ -], so no escaping is needed.
+        return "{\"responseCode\":\"" + r.responseCode()
+                + "\",\"responseDesc\":\"" + r.responseDesc() + "\"}";
     }
 }

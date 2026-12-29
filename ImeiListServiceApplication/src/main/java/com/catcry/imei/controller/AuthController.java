@@ -39,12 +39,14 @@ public class AuthController {
             @RequestHeader(value = "password", required = false) String pass) {
 
         if (user == null || pass == null
-                || !safeEquals(username, username)
-                || !safeEquals(password, password)) {
+                || !safeEquals(username, user)
+                || !safeEquals(password, pass)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                    .body(Map.of("status", "UNAUTHORIZED",
-                            "message", "Invalid or missing credentials."));
+                    .body(Map.of("result", Map.of(
+                            "statusCode", 401,
+                            "status", "UNAUTHORIZED",
+                            "message", "Invalid or missing credentials.")));
         }
 
         String token = tokenService.issue(user);

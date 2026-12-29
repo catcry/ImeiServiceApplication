@@ -33,9 +33,9 @@ public class ImeiChecksumService {
         }
     }
 
-    /** True if the received checksum equals the one computed on the server. */
+    /** True if the received checksum equals the one computed on the server (64 lowercase hex chars). */
     public boolean matches(List<String> imeis, String receivedChecksum) {
         return receivedChecksum != null
-                && compute(imeis).equalsIgnoreCase(receivedChecksum.trim());
+                && compute(imeis).equals(receivedChecksum.trim());   // ICD: lowercase hex only
     }
 }

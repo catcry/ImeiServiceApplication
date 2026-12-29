@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!-- Spring Boot defaults: console + application log (logging.file.name) -->
+    <include resource="org/springframework/boot/logging/logback/base.xml"/>
+
+    <springProperty name="AUDIT_FILE" source="imei.audit.log.file" defaultValue="imei-audit.log"/>
+    <springProperty name="AUDIT_MAX_HISTORY" source="imei.audit.log.max-history" defaultValue="90"/>
+    <springProperty name="REQUEST_FILE" source="imei.request.log.file" defaultValue="imei-request.log"/>
+    <springProperty name="REQUEST_MAX_HISTORY" source="imei.request.log.max-history" defaultValue="30"/>
+    <springProperty name="REQUEST_LEVEL" source="imei.request.log.level" defaultValue="ERROR"/>
+
+    <!-- One row per API response, rolled daily: imei-audit.log -> imei-audit.log.2026-12-04.gz -->
+    <appender name="AUDIT_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${AUDIT_FILE}</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${AUDIT_FILE}.%d{yyyy-MM-dd}.gz</fileNamePattern>
+            <maxHistory>${AUDIT_MAX_HISTORY}</maxHistory>
+            <cleanHistoryOnStart>true</cleanHistoryOnStart>
+        </rollingPolicy>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %msg%n</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- Full request and response per call, filtered by imei.request.log.level -->
+    <appender name="REQUEST_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${REQUEST_FILE}</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${REQUEST_FILE}.%d{yyyy-MM-dd}.gz</fileNamePattern>
+            <maxHistory>${REQUEST_MAX_HISTORY}</maxHistory>
+            <cleanHistoryOnStart>true</cleanHistoryOnStart>
+        </rollingPolicy>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level %msg%n</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- INFO: every call. WARN: rejected or stored with an invalid header. ERROR: nothing stored, or server error -->
+    <logger name="API_REQUEST" level="${REQUEST_LEVEL}" additivity="false">
+        <appender-ref ref="REQUEST_FILE"/>
+    </logger>
+
+    <!-- additivity=false: audit rows go only to the audit file, not to the application log -->
+    <logger name="API_AUDIT" level="INFO" additivity="false">
+        <appender-ref ref="AUDIT_FILE"/>
+    </logger>
+</configuration>
